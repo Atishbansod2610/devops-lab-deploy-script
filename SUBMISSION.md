@@ -22,31 +22,13 @@ Answer in your own words. Where a question asks for output, paste it in a code b
 
 <!-- replace this line with your answer -->
 
-### Q3. What does `set -euo pipefail` change? Give one example from your script where each of `-e`, `-u` and `pipefail` prevented a silent failure.
+### Q3. Paste the output of `./verify.sh`. It must end with **ALL CHECKS PASSED**.
 
 **Your answer:**
 
 <!-- replace this line with your answer -->
 
-### Q4. Why does the script write to a log and use a `trap`? What does the trap clean up and in which situations does it run?
-
-**Your answer:**
-
-<!-- replace this line with your answer -->
-
-### Q5. What would you change to make this safe for two engineers running it at the same time?
-
-**Your answer:**
-
-<!-- replace this line with your answer -->
-
-### Q6. Paste the output of `./verify.sh`. It must end with **ALL CHECKS PASSED**.
-
-**Your answer:**
-
-<!-- replace this line with your answer -->
-
-### Q7. **Tear down.** Paste the output of `./verify-teardown.sh`. It must end with **TEARDOWN VERIFIED**.
+### Q4. **Tear down.** Paste the output of `./verify-teardown.sh`. It must end with **TEARDOWN VERIFIED**.
 
 **Your answer:**
 
