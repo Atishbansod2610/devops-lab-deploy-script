@@ -20,23 +20,17 @@
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
+**In short:** deploying the app by hand from a 14-step wiki page went wrong. You write one script, `deploy.sh`, that deploys a version safely, checks the app is healthy, and puts the old version back by itself if the new one is broken.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| a few app versions waiting in `incoming/` and a manual process that failed | a `deploy.sh` that switches versions in one step, rolls back on failure, keeps the last three releases, and a green `verify.sh` |
+
 ## 🎬 The situation
 
 <p align="center"><img src="assets/gifs/situation.gif?v=71e4b4a7" width="300" alt="A new release going live, failing a check and rolling back"></p>
 
-The wiki page is still open on the on-call engineer's screen, with their notes in the margin:
-
-```text
-Deploy Clippy                                                (wiki, 14 steps)
- 1. ssh to the server
- ...
- 8. copy the new files over the old ones           <- overwrote the only working copy
- 9. restart the app                                <- SKIPPED, the site served the old version all weekend
- ...
-14. tell the team it is live                       <- nobody could tell what was running
-```
-
-Last Friday, 17:40, step 9 was skipped. Your lead gives the whole requirement in three lines: *"One command, no thinking. It must never break the live site. It must notice a bad release and put things back by itself."* The wiki page is the runbook for people; you are writing the runbook for a machine.
+Last Friday at 17:40, someone skipped step 9 of the wiki deploy page ("restart the app"), and the site served the old version all weekend. Your lead's requirement fits in three lines: *"One command, no thinking. It must never break the live site. It must notice a bad release and put things back by itself."*
 
 > [!IMPORTANT]
 > **Your mission**
@@ -91,6 +85,8 @@ curl http://127.0.0.1:8090/healthz
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
 ## Part 2 - Build deploy.sh
+
+Create the file with `nano deploy.sh` (`Ctrl+O`, `Enter` saves, `Ctrl+X` closes), and make it executable once: `chmod +x deploy.sh`.
 
 The contract is simple. `./deploy.sh <version>`:
 
