@@ -20,7 +20,7 @@
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
-**In short:** deploying the app by hand from a 14-step wiki page went wrong. You write one script, `deploy.sh`, that deploys a version safely, checks the app is healthy, and puts the old version back by itself if the new one is broken.
+**In short:** deploying the app by hand from a 14-step wiki page went wrong. You complete one script, `deploy.sh`, that deploys a version safely, checks the app is healthy, and puts the old version back by itself if the new one is broken.
 
 | You start with | You finish with |
 |----------------|-----------------|
@@ -34,7 +34,7 @@ Last Friday at 17:40, someone skipped step 9 of the wiki deploy page ("restart t
 
 > [!IMPORTANT]
 > **Your mission**
-> - Write `deploy.sh`: one command that deploys a version
+> - Complete `deploy.sh`: one command that deploys a version
 > - Make the switch **atomic**, so nobody ever sees a half-copied release
 > - Check health after the switch and **roll back automatically** if the new version is sick
 > - Keep the last three releases, log everything, and be safe to run twice
@@ -57,7 +57,7 @@ It prepares `~/deploy-lab` with:
 - `releases/` : where deployed releases will live (empty)
 - `app-ctl.sh` : starts, stops and restarts the app that runs from the symlink `~/deploy-lab/current`
 
-Your script goes in this repository as `deploy.sh`.
+Your script, `deploy.sh`, is already in this repository with the plumbing done; you complete it in Part 2.
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
@@ -86,34 +86,43 @@ curl http://127.0.0.1:8090/healthz
 
 ## Part 2 - Build deploy.sh
 
-Create the file with `nano deploy.sh` (`Ctrl+O`, `Enter` saves, `Ctrl+X` closes), and make it executable once: `chmod +x deploy.sh`.
+`deploy.sh` is already in the repository, with the plumbing done. Open it with `nano deploy.sh` (`Ctrl+O`, `Enter` saves, `Ctrl+X` closes) and read it from top to bottom before you change anything. It already has:
 
-The contract is simple. `./deploy.sh <version>`:
+- `set -euo pipefail`, the settings, and a `log` helper that prints each step with the time, to the screen and to `deploy.log`
+- the usage message, a `trap` that removes temporary files when the script ends, and **block 1**, written as an example: refuse a version that is not in `incoming/`
+- two helpers you will call: `healthy` (asks the app for up to 10 seconds) and `switch_to VERSION` (moves the `current` link in one step and restarts the app)
+
+This is what the finished script must do:
 
 | Situation | Behaviour |
 |-----------|-----------|
-| No argument | Print a usage message, exit code **2** |
-| Version not in `incoming/` | Print an error, exit code **2**, change **nothing** |
+| No argument | Print a usage message, exit code **2** (done for you) |
+| Version not in `incoming/` | Print an error, exit code **2**, change **nothing** (block 1, done for you) |
 | New healthy version | Exit code **0**, `current` points at it, the app is running it |
 | New version fails its health check | **Roll back** to the previous version, restart, exit code **1** |
 | Same version as the current one | Do nothing harmful, exit code **0** |
 | After a successful deploy | Keep only the **3 newest** releases, never delete `current` |
 
-Design rules (this is where you think, not paste):
+Your job is **blocks 2 to 6**. Each one is described in the file, with the commands to use. Do them **one at a time**, and run the script after each block:
 
-1. `set -euo pipefail` at the top. Know what each letter does.
-2. Use `DEPLOY_HOME` (default `$HOME/deploy-lab`) so the script is not tied to one machine.
-3. **Copy to a temporary name, then move** it into `releases/`. A rename is atomic, a long copy is not.
-4. **Swap the symlink atomically:** create a new symlink under a temporary name and `mv -T` it over `current`. (`ln -sfn` directly is two steps under the hood.)
-5. After the restart, poll `/healthz` for up to ten seconds. One failed `curl` is not a verdict, ten seconds of failures is.
-6. Remember the previous version **before** you switch, so rollback knows where to go.
-7. `trap ... EXIT` to remove temporary files, whether the script succeeds or fails.
-8. Log every step to `$DEPLOY_HOME/deploy.log` **with a time**, and print the same lines to the terminal. Messages go to stderr so scripts can capture stdout.
+```bash
+./deploy.sh v1.0.0; echo "exit code: $?"
+ls -l ~/deploy-lab/ ~/deploy-lab/releases/
+```
 
-Build it in layers and run it often. A suggested order: arguments and errors, copy, symlink, restart, health check, rollback, pruning, log.
+| Block | What it does | You know it works when |
+|-------|--------------|------------------------|
+| 2 | remembers which version is live | the first log line says `(previous: none)`, the second deploy says `(previous: v1.0.0)` |
+| 3 | copies the version under a temporary name, then renames it | `releases/v1.0.0` appears, and no `.tmp-` folder stays behind |
+| 4 | switches `current` and restarts the app | `curl -s http://127.0.0.1:8090/healthz` shows the new version |
+| 5 | rolls back if the new version is sick | `./deploy.sh v1.2.0` (the broken one) exits 1 and the site still shows the previous version |
+| 6 | deletes old releases, keeps 3 | after five deploys, `ls ~/deploy-lab/releases` shows 3 folders |
 
 > [!TIP]
-> **Checkpoint** `./deploy.sh v1.0.0` then `./deploy.sh v1.1.0` leaves `current -> releases/v1.1.0`, `curl .../healthz` reports `1.1.0`, and `deploy.log` tells the whole story.
+> **Checkpoint** `./deploy.sh v1.0.0` then `./deploy.sh v1.1.0` leaves `current -> releases/v1.1.0`, `curl -s http://127.0.0.1:8090/healthz` reports `1.1.0`, and `cat ~/deploy-lab/deploy.log` tells the whole story.
+
+> [!NOTE]
+> **Think** Why copy to a temporary name and then rename, instead of copying straight into `releases/`? And why does `switch_to` build the new link under another name first?
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
