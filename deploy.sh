@@ -77,7 +77,7 @@ previous=""
 #       The word "roll" must appear in what you log (for example "rolling back").
 
 # ---------- Block 6: keep only the newest $KEEP releases ----------
-# TODO: list the release folders newest first:   ls -1t "$DEPLOY_HOME/releases" | grep '^v'
+# TODO: list the release folders newest first:   ls -1t "$DEPLOY_HOME/releases"    (the temporary .tmp- folder starts with a dot, so ls does not list it)
 #       skip the first $KEEP lines:               ... | tail -n +$((KEEP + 1))
 #       and delete each remaining one with rm -rf, EXCEPT the one "current" points at. Log each deletion.
 #       Finish with a log line like: deploy of v1.1.0 finished
