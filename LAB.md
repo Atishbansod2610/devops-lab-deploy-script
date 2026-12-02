@@ -50,9 +50,20 @@ ln -s ~/deploy-lab/releases/v1.0.0 current
 curl http://127.0.0.1:8090/healthz
 ```
 
-1. What does `/healthz` return? Where does the `version` come from?
+**You should see** something like `{"status":"ok","version":"1.0.0"}`: the app saying "I am fine, and I am version 1.0.0".
+
+1. Where does the `version` in that answer come from? (Look inside `releases/v1.0.0` with `ls` and `cat`.)
 2. Now repeat with `v1.2.0` instead: `cp -r incoming/v1.2.0 releases/`, point `current` at it, restart, and call `/healthz` again. What do you get? (`curl -i` shows the status code.) What did you just do to your "production"?
 3. Point `current` back at `v1.0.0`. How many commands did you need to recover, and how fast could you do it at 17:40 on a Friday?
+
+<details>
+<summary>Show what happens</summary>
+
+1. The version comes from a file inside the release folder, which the app reads when it starts: that is why it must be restarted after the switch.
+2. `v1.2.0` is the broken release. `curl -i` shows `HTTP/1.0 500 Internal Server Error` and a body with `"status":"error"`: you just put a sick version into "production" by hand, and nothing noticed.
+3. Recovering needs `ln -sfn ...`, then `./app-ctl.sh restart`, then a `curl` to check: three commands, and you must remember them under stress. That is exactly what the script will do for you.
+
+</details>
 
 > **Predict** If a deploy takes five seconds to copy files and someone requests the site in the middle, what do they see when you copy straight into the live directory? What do they see if you build the new release **next to** it and then change one symlink?
 
@@ -92,6 +103,50 @@ ls -l ~/deploy-lab/ ~/deploy-lab/releases/
 | 5 | rolls back if the new version is sick | `./deploy.sh v1.2.0` (the broken one) exits 1 and the site still shows the previous version |
 | 6 | deletes old releases, keeps 3 | after five deploys, `ls ~/deploy-lab/releases` shows 3 folders |
 
+<details>
+<summary>Stuck on a block? Show the key commands</summary>
+
+Only open the block you are stuck on. These are the core lines; the file's comments tell you where they go.
+
+**Block 2.** Ask where `current` points, keep only the last part, and log it:
+
+```bash
+if [ -L "$DEPLOY_HOME/current" ]; then
+  previous=$(basename "$(readlink "$DEPLOY_HOME/current")")
+fi
+log "deploy $VERSION (previous: ${previous:-none})"
+```
+
+For "same version again", add: `if [ "$previous" = "$VERSION" ] && healthy; then log "$VERSION is already live"; exit 0; fi`.
+
+**Block 3.** Copy under the temporary name, then rename:
+
+```bash
+if [ ! -d "$DEST" ]; then
+  log "copying $VERSION"
+  cp -r "$SRC" "$TMP"
+  mv "$TMP" "$DEST"
+fi
+```
+
+**Block 4.** `log "switching current -> $VERSION"` and then `switch_to "$VERSION"`.
+
+**Block 5.** `if healthy; then ... else ... fi`: in the `else`, log the failure with the word "rolling back", run `switch_to "$previous"` when `previous` is not empty (`[ -n "$previous" ]`), and `exit 1`.
+
+**Block 6.** Take everything after the newest three, and skip the live one:
+
+```bash
+current=$(basename "$(readlink "$DEPLOY_HOME/current")")
+ls -1t "$DEPLOY_HOME/releases" | tail -n +$((KEEP + 1)) | while read -r old; do
+  [ "$old" = "$current" ] && continue
+  log "pruning old release $old"
+  rm -rf "$DEPLOY_HOME/releases/$old"
+done
+log "deploy of $VERSION finished"
+```
+
+</details>
+
 > **Checkpoint** `./deploy.sh v1.0.0` then `./deploy.sh v1.1.0` leaves `current -> releases/v1.1.0`, `curl -s http://127.0.0.1:8090/healthz` reports `1.1.0`, and `cat ~/deploy-lab/deploy.log` tells the whole story.
 
 > **Think** Why copy to a temporary name and then rename, instead of copying straight into `releases/`? And why does `switch_to` build the new link under another name first?
@@ -100,7 +155,7 @@ ls -l ~/deploy-lab/ ~/deploy-lab/releases/
 
 ## Part 3 - Break it on purpose
 
-1. **The bad release.** Run `./deploy.sh v1.2.0`. Watch the terminal. Your script should detect the failure, say so clearly, restore `v1.1.0`, and exit with 1. Check with `curl` that the site is still up and serving `1.1.0`.
+1. **The bad release.** Run `./deploy.sh v1.2.0`. Watch the terminal. Your script should detect the failure, say so clearly, restore `v1.1.0` (the version you deployed in the Checkpoint), and exit with 1. Check with `curl` that the site is still up and serving `1.1.0`.
 
 > **Break it** Temporarily comment out your rollback and run the broken deploy again. Count how many seconds the site was serving errors. That is the downtime your rollback code prevents. Put it back.
 
