@@ -14,7 +14,7 @@ Answer in your own words. Where a question asks for output, paste it in a code b
 
 **Your answer:**
 
-<!-- replace this line with your answer --> I checked the script check version and copies it to a temporary folder. Then switches the current
+ I checked the script check version and copies it to a temporary folder. Then switches the current
 symlink after that restarts the application.
 Then after that it checks if the app is working or not. 
 The application is not working then it goes back to the previous version. It also keeps the latest three releases and saves logs.
@@ -29,13 +29,12 @@ atish@Administrator:~/devops-lab-deploy-script$ ./deploy.sh v1.2.0
 15:39:40 FAILED health check for v1.2.0; rolling back
 15:39:42 rollback complete; current is v1.5.0
 The health check failed for v1.2.0. The script detected the problem and automatically restored v1.5.0. It restarted the app, and the previous version was working again.
-<!-- replace this line with your answer -->
+
 
 ### Q3. Paste the output of `./verify.sh`. It must end with **ALL CHECKS PASSED**.
 
 **Your answer:**
 
-<!-- replace this line with your answer -->
 atish@Administrator:~/devops-lab-deploy-script$ ./verify.sh
 == The script ==
 PASS  deploy.sh exists and is executable
@@ -70,7 +69,6 @@ ALL CHECKS PASSED (21/21)
 
 **Your answer:**
 
-<!-- replace this line with your answer -->
 atish@Administrator:~/devops-lab-deploy-script$ ./teardown.sh
 Lab environment removed.
 atish@Administrator:~/devops-lab-deploy-script$ ./verify-teardown.sh
